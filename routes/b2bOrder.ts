@@ -18,6 +18,55 @@ export function b2bOrder () {
     if (utils.isChallengeEnabled(challenges.rceChallenge) || utils.isChallengeEnabled(challenges.rceOccupyChallenge)) {
       const orderLinesData = body.orderLinesData || ''
       try {
+        const normalized = typeof orderLinesData === 'string' ? orderLinesData : ''
+        const allowedChars = /^[a-zA-Z0-9()\s{};,.=+\-*/<>&|?:_!'"`]*$/
+        const forbiddenKeywords = [
+          'constructor',
+          'prototype',
+          '__proto__',
+          'process',
+          'require',
+          'module',
+          'global',
+          'globalThis',
+          'child_process',
+          'exec',
+          'spawn',
+          'fork',
+          'define',
+          'lookup',
+          'Function',
+          'Object',
+          'Array',
+          'String',
+          'Reflect',
+          'Proxy',
+          'Symbol',
+          'this',
+          'arguments',
+          'callee',
+          'caller',
+          'window',
+          'document',
+          'self',
+          'root',
+          'concat',
+          'join'
+        ]
+
+        const hasForbiddenKeyword = forbiddenKeywords.some(keyword => {
+          if (keyword === 'Function' || keyword === 'Object' || keyword === 'Array' || keyword === 'String' || keyword === 'Reflect' || keyword === 'Proxy' || keyword === 'Symbol') {
+            // Case-sensitive check for constructor globals
+            return normalized.includes(keyword)
+          }
+          // Case-insensitive check for other identifiers
+          return normalized.toLowerCase().includes(keyword.toLowerCase())
+        })
+
+        if (!allowedChars.test(normalized) || hasForbiddenKeyword) {
+          throw new Error('Blocked for security reasons')
+        }
+
         const sandbox = { safeEval, orderLinesData }
         vm.createContext(sandbox)
         vm.runInContext('safeEval(orderLinesData)', sandbox, { timeout: 2000 })
